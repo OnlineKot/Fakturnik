@@ -5928,6 +5928,10 @@ class OknoGlowne(QMainWindow):
         if aktualizacje.czy_spakowany() and self.baza.ustawienia()["auto_aktualizacje"] == "1":
             QTimer.singleShot(2500, lambda: self.sprawdz_aktualizacje(cicho=True))
             QTimer.singleShot(6000, self.sprawdz_program)
+        if aktualizacje.czy_spakowany():
+            # EndoDeck (pulpit Ajazz w tym samym gabinecie) startuje po cichu razem z Fakturnikiem,
+            # schowany przy zegarze; brak pliku pomijamy bez komunikatu
+            QTimer.singleShot(4000, windows.uruchom_endodeck)
         self.zegar_aktualizacji = QTimer(self, interval=15 * 60 * 1000)  # sprawdzaj co 15 minut
         self.zegar_aktualizacji.timeout.connect(self._okresowa_aktualizacja)
         self.zegar_aktualizacji.start()
@@ -6092,7 +6096,8 @@ class OknoGlowne(QMainWindow):
         self.powiadom("Niebezpieczny plik w Pobranych" if grozne else "Podejrzany plik w Pobranych",
                       "\n".join(f"{w.plik}: {'; '.join(w.powody)}" for w in zle[:3]) +
                       "\nNie otwieraj go, jeśli nie wiesz, skąd pochodzi.", "blad" if grozne else "uwaga",
-                      lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(katalog_pobranych()))), czas_ms=20000)
+                      lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(katalog_pobranych()))), czas_ms=20000,
+                      wazne=True)
 
     def przelacz_wygaszacz(self, wlacz: bool):
         self.baza.zapisz_ustawienia({"zaslona": "1" if wlacz else "0"})
@@ -6397,7 +6402,7 @@ class OknoGlowne(QMainWindow):
             self._w_tle(w)
         elif zdarzenie == 0x3:  # ktoś połączył się zdalnie
             self.powiadom("Zdalne połączenie z komputerem", "Ktoś połączył się z tym komputerem zdalnie. "
-                          "Jeśli to nie Ty ani Twój serwis, odłącz komputer od internetu.", "blad", czas_ms=20000)
+                          "Jeśli to nie Ty ani Twój serwis, odłącz komputer od internetu.", "blad", czas_ms=20000, wazne=True)
 
     def _nieudane_proby(self, ile):
         if ile:
@@ -6405,18 +6410,25 @@ class OknoGlowne(QMainWindow):
             self.powiadom("Nieudane próby odblokowania komputera",
                           f"Ktoś {ile} raz(y) wpisał złe hasło do Windows. Szczegóły w dzienniku Fakturnika.",
                           "uwaga", lambda: (self.pokaz_okno(), self.strona_ustawienia.pokaz_dziennik()
-                                            if self.isVisible() else None), 15000)
+                                            if self.isVisible() else None), 15000, wazne=True)
 
     def _otworz_kontrole(self):
         self.pokaz_okno()
         if self.isVisible():
             self.pokaz_kontrole()
 
-    def powiadom(self, tytul: str, tekst: str = "", typ: str = "info", akcja=None, czas_ms: int = 6000):
-        """Własne powiadomienie Fakturnika w rogu ekranu (zamiast dymków Windows)."""
+    def powiadom(self, tytul: str, tekst: str = "", typ: str = "info", akcja=None, czas_ms: int = 6000,
+                 wazne: bool = False):
+        """Własne powiadomienie Fakturnika w rogu ekranu (zamiast dymków Windows).
+
+        Zwykłe powiadomienia (tło, aktualizacje, przypomnienia, godziny, minutnik, zamknięcie gabinetu)
+        są domyślnie wyłączone. Ważne ostrzeżenia (wazne=True: problem z danymi, zmiana pliku programu,
+        zdalne połączenie, nieudane próby odblokowania, niebezpieczny plik, brak kopii) pokazują się zawsze."""
         if not QApplication.instance().platformName() or QApplication.instance().platformName() == "minimal":
             return
         u = self.baza.ustawienia()
+        if not wazne and u.get("powiadomienia_zwykle", "0") != "1":
+            return  # właściciel wyłączył zwykłe powiadomienia; ważne ostrzeżenia działają dalej
         czas_ms = max(czas_ms, int(liczba(u["powiadomienia_sekund"]) or 6) * 1000)
         if u["powiadomienia_dzwiek"] == "1":
             QApplication.beep()
@@ -6507,7 +6519,8 @@ class OknoGlowne(QMainWindow):
                 if self._blad_kopii_zgloszony != date.today().isoformat():  # raz dziennie, bez zasypywania
                     self._blad_kopii_zgloszony = date.today().isoformat()
                     self.powiadom("Trzecia kopia niedostępna",
-                                  f"Nie można zapisać kopii w {folder}. Podłącz dysk lub sprawdź folder.", "uwaga")
+                                  f"Nie można zapisać kopii w {folder}. Podłącz dysk lub sprawdź folder.", "uwaga",
+                                  wazne=True)
         self._skrot_kopii = skrot
         self.ostatnia_kopia = datetime.now()
 
@@ -6549,7 +6562,7 @@ class OknoGlowne(QMainWindow):
             tekst = ("Plik programu różni się od opublikowanego wydania (mógł zostać zmieniony). "
                      "Pobierz Fakturnik.exe ponownie ze strony wydań i nie wpisuj hasła w tej kopii.")
             self.dziennik.zapisz("STRAŻNIK: plik programu różni się od opublikowanego wydania")
-            self.powiadom("Uwaga: plik programu zmieniony", tekst, "blad", czas_ms=15000)
+            self.powiadom("Uwaga: plik programu zmieniony", tekst, "blad", czas_ms=15000, wazne=True)
             QMessageBox.critical(self, "Fakturnik", tekst)
 
     def _wynik_sprawdzenia(self, wydanie, cicho: bool):
@@ -7086,7 +7099,7 @@ class OknoGlowne(QMainWindow):
         if problemy:  # bez treści: nazwy plików bywają nazwiskami pacjentów, a dziennik nie jest szyfrowany
             self.dziennik.zapisz(f"STRAŻNIK: wykryto problemy z danymi ({len(problemy)})")
         if problemy:
-            self.powiadom("Wykryto problem z danymi", "\n".join(problemy)[:400], "blad", czas_ms=12000)
+            self.powiadom("Wykryto problem z danymi", "\n".join(problemy)[:400], "blad", czas_ms=12000, wazne=True)
             if self.isVisible():
                 self.komunikat(problemy[0], blad=True)
 

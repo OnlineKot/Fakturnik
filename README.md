@@ -199,7 +199,15 @@ Ostrzeżenia znikają całkowicie dopiero po podpisaniu programu certyfikatem Co
 - **Program nigdy nie podmienia się sam**: aktualizacje instaluje usługa systemowa (instalacja
   administratora) albo instalator po zgodzie administratora (okienko Windows), po sprawdzeniu SHA-256.
 - **Własne powiadomienia** w rogu ekranu (także gdy okno jest schowane), w stylu programu; kliknięcie
-  otwiera szczegóły (np. kontrolę komputera albo aktualizację).
+  otwiera szczegóły (np. kontrolę komputera albo aktualizację). Domyślnie pokazują się tylko **ważne
+  ostrzeżenia**: problem z danymi, zmiana pliku programu, zdalne połączenie z komputerem, nieudane próby
+  odblokowania, niebezpieczny plik w Pobranych i niedostępna kopia zapasowa. Zwykłe powiadomienia
+  (działanie w tle, dostępna aktualizacja, przypomnienia, koniec godzin pracy, minutnik, zamknięcie
+  gabinetu) są wyciszone — program pracuje po cichu i nie rozprasza przy biurku.
+- **Wspólny start z EndoDeck**: jeśli na komputerze jest zainstalowany EndoDeck (pulpit Ajazz w tym
+  samym gabinecie), Fakturnik przy swoim starcie uruchamia go po cichu (schowany przy zegarze,
+  `EndoDeck.exe --tray`). Gdy EndoDeck już działa, jego druga kopia sama się zamyka; gdy nie jest
+  zainstalowany, Fakturnik po prostu to pomija.
 - **Dziennik blokowania komputera**: blokada, odblokowanie, logowanie i wylogowanie Windows oraz
   połączenia zdalne trafiają do dziennika Fakturnika. Gdy komputer się blokuje, Fakturnik też.
   Nieudane próby odblokowania lub logowania do Windows (z dziennika zabezpieczeń, gdy program ma do

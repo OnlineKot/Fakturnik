@@ -267,3 +267,27 @@ def dodaj_wyjatek_defendera(sciezki) -> bool | None:
         return int(rc) > 32  # >32 = uruchomiono; <=32 (np. 5) = użytkownik odmówił w UAC
     except Exception:  # noqa: BLE001
         return None
+
+
+def uruchom_endodeck() -> bool:
+    """Po cichu uruchamia EndoDeck (pulpit Ajazz w tym samym gabinecie), jeśli jest zainstalowany:
+    %LOCALAPPDATA%\\Programs\\EndoDeck\\EndoDeck.exe --tray (schowany przy zegarze).
+
+    Brak pliku pomijamy bez komunikatu; nie czekamy na proces. Od EndoDeck 2.1.0 druga kopia sama się
+    zamyka i nie wyrzuca okna. Zwraca True, gdy proces wystartował; False — gdy pominięto lub nie na Windows."""
+    if not na_windows():
+        return False
+    try:
+        import os
+        import subprocess
+        baza = os.environ.get("LOCALAPPDATA")
+        if not baza:
+            return False
+        sciezka = os.path.join(baza, "Programs", "EndoDeck", "EndoDeck.exe")
+        if not os.path.isfile(sciezka):
+            return False  # EndoDeck nie jest zainstalowany — pomijamy po cichu
+        flagi = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+        subprocess.Popen([sciezka, "--tray"], creationflags=flagi, close_fds=True)
+        return True
+    except Exception:  # noqa: BLE001
+        return False

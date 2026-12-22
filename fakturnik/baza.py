@@ -39,6 +39,7 @@ DOMYSLNE_USTAWIENIA = {
     "adnotacja": "Zwolnienie z VAT na podstawie art. 43 ust. 1 pkt 19 ustawy z dnia "
                  "11 marca 2004 r. o podatku od towarów i usług.",
     "uslugi": "",
+    "powiadomienia_zwykle": "0",   # 0 = pokazuj tylko ważne ostrzeżenia (bezpieczeństwo, dane); 1 = wszystkie
     "drukarka": "",          # pusta = domyślna drukarka systemu
     "okno_drukarki": "1",    # "1" = przed drukiem pokazuj okno ustawień wydruku
     "kopia": "0",            # "1" = drukuj oryginał i kopię
